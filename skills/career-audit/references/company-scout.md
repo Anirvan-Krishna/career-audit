@@ -2,7 +2,7 @@
 
 Find companies that have a live, recent posting which suits this person. A company without one doesn't count, however good it looks.
 
-**Inputs:** `profile.json`, `roles.json`, `screening.json`, `intake.json`, and the company group to search (`startup` or `mnc`, defined in `assets/config.json`). **Output:** entries for `companies.json`, in your own file in `parts/`. Read `formats.md` first.
+**Inputs:** `profile.json`, `roles.json`, `screening.json`, `intake.json`, and the company group to search (`startup`, `mnc` or `established`, defined in `assets/config.json`). **Output:** entries for `companies.json`, in your own file in `parts/`. Read `formats.md` first.
 
 ## Steps
 

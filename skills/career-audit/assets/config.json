@@ -2,9 +2,10 @@
   "status_url": "https://raw.githubusercontent.com/Anirvan-Krishna/career-audit/main/status.json",
   "max_posting_age_days": 45,
   "min_benchmark_postings": 5,
-  "counts": {"startup": 10, "mnc": 10},
+  "counts": {"startup": 10, "mnc": 10, "established": 0},
   "group_definitions": {
     "startup": "Private, venture-backed or founder-owned, and not a subsidiary of a large group",
-    "mnc": "5,000+ staff and operations in 3+ countries"
+    "mnc": "5,000+ staff and operations in 3+ countries",
+    "established": "Any other established employer that is neither of the above, such as a hospital, school, public body, charity, professional practice, or national or local company"
   }
 }

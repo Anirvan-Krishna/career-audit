@@ -16,7 +16,7 @@ from validate import STAGES, load, run_stage
 SKILL = Path(__file__).resolve().parent.parent
 VERDICTS = {"strong": "Strong", "competitive": "Competitive", "needs-work": "Needs work", "trash": "Trash"}
 ADVICE = {"apply": "Apply", "apply-with-referral": "Apply with a referral", "fix-first": "Fix the resume first", "skip": "Skip"}
-GROUPS = {"startup": "Startup", "mnc": "MNC"}
+GROUPS = {"startup": "Startup", "mnc": "MNC", "established": "Other established employer"}
 ORDER = {"High": 0, "Mid": 1, "Low": 2}
 ISOLATION = {"subagent": "a separate agent", "new-session": "a new session",
              "same-session": "the same session, so it is less independent"}
@@ -179,7 +179,7 @@ def companies_section(c):
             o.append(f"<p>{h(GROUPS.get(g, g))}: {have} of {n} requested. {h(why)}</p>")
             t += [f"{GROUPS.get(g, g)}: {have} of {n} requested. {md(why)}".strip(), ""]
     if comps:
-        menus = [("Type", "group", [(g, GROUPS.get(g, g)) for g in counts]), ("Fit", "rating", [(x, x) for x in ORDER]),
+        menus = [("Type", "group", [(g, GROUPS.get(g, g)) for g, n in counts.items() if n]), ("Fit", "rating", [(x, x) for x in ORDER]),
                  ("Role", "role", sorted({(x["role_id"], c.role[x["role_id"]]["title"]) for x in comps}))]
         o.append("<div class=filters>" + "".join(
             f'<label>{label} <select name={name}><option value="">All</option>'

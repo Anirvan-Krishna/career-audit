@@ -146,6 +146,17 @@ class RunCase(unittest.TestCase):
         self.d["companies"]["shortfall"] = {}
         self.assertIn("Never pad", self.errors("companies"))
 
+    def test_established_employers(self):
+        self.d["intake"]["counts"] = {"startup": 0, "mnc": 0, "established": 1}
+        self.d["companies"]["companies"][0]["group"] = "established"
+        self.d["companies"]["shortfall"] = {}
+        for s in ("intake", "companies"):
+            self.assertEqual(self.errors(s), "", s)
+        self.assertEqual(report.main(["--run", str(self.run_dir)]), 0)
+        page = (self.run_dir / "report.html").read_text(encoding="utf-8")
+        self.assertIn("Other established employer: 1 of 1 requested", page)
+        self.assertNotIn('<option value="startup">', page)
+
     def test_fit_rules(self):
         f = self.d["fit"]["fits"][0]
         f["rejection_risks"][0].update(severity="fatal", jd_quote="words that are not there")

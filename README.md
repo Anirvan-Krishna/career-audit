@@ -7,7 +7,7 @@ An agent skill that reviews your resume the way a sceptical recruiter would, the
 - **Role ratings:** High, Mid or Low for each realistic role, compared with live job postings.
 - **Resume verdict:** what can get your resume selected, and what can get it binned.
 - **Resume edits:** what to add, remove, rewrite or move, and why. Each edit is based on something you've actually done.
-- **Companies:** startups and multinationals (10 of each by default) with a live, recent, relevant posting. Each entry says why you'd suit it, what could get you rejected, and which edits help.
+- **Companies:** startups and multinationals (10 of each by default) with a live, recent, relevant posting. You can also ask for other established employers, such as hospitals, schools, public bodies, charities and local firms. Each entry says why you'd suit it, what could get you rejected, and which edits help.
 
 Everything goes into one HTML report, with Markdown copies.
 

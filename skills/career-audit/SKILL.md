@@ -1,6 +1,6 @@
 ---
 name: career-audit
-description: Audits a resume the way a sceptical recruiter would, for any field or career stage. Finds realistic roles, rates each High, Mid or Low against live postings, says what gets the resume selected or binned, suggests evidence-based edits, and lists startups and multinationals with a live, recent, relevant posting. Use when someone wants honest resume feedback, role matching, or a list of companies to apply to.
+description: Audits a resume the way a sceptical recruiter would, for any field or career stage. Finds realistic roles, rates each High, Mid or Low against live postings, says what gets the resume selected or binned, suggests evidence-based edits, and lists startups, multinationals and other employers with a live, recent, relevant posting. Use when someone wants honest resume feedback, role matching, or a list of companies to apply to.
 license: MIT
 compatibility: Needs Python 3.10+, internet access for scripts, and web search.
 ---
@@ -56,7 +56,7 @@ Ask for everything in one message. Required: the resume file, where they can wor
 - LinkedIn, as a file made with "Save to PDF" on their profile. Don't open or scrape LinkedIn.
 - GitHub, ORCID, portfolio, professional licence or registration, or anything else relevant to their field.
 - Google Scholar, as a saved page or pasted text. Don't scrape it.
-- How many startups and multinationals they want. The default is 10 of each, and 0 is allowed.
+- How many employers of each group they want: startups (default 10), multinationals (default 10), and other established employers such as hospitals, schools, public bodies, charities and national or local firms (default 0). Any can be 0. If much of the hiring in their field happens in the third group, say so and suggest numbers that fit.
 
 ### 1. Profile → `profile.json`
 
@@ -94,7 +94,7 @@ Follow [references/edit-rules.md](references/edit-rules.md). Write questions whe
 
 - The open questions. Add answers to `user_facts`, then update the edits.
 - Which High and Mid roles to search for. Offer Low roles only if they ask, explain the risk, and record them in `include_low_roles`.
-- Whether the company counts are still right.
+- Whether the company counts are still right. If the saved postings for the chosen roles come mostly from a group set to 0, point that out and suggest a change. The user decides.
 
 If new facts change whether a requirement is met, repeat the screening.
 

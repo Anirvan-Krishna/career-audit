@@ -9,7 +9,7 @@ All files are UTF-8 JSON in RUN. The values below only show the shape. Never cop
 ```json
 {"resume_path": "...", "links": {"linkedin_pdf": null, "github": null, "orcid": null, "other": []},
  "target_role": null, "locations": ["..."], "remote_ok": true, "work_authorisation": "...",
- "current_status": "...", "counts": {"startup": 10, "mnc": 10}, "include_low_roles": [], "max_posting_age_days": 45}
+ "current_status": "...", "counts": {"startup": 10, "mnc": 10, "established": 0}, "include_low_roles": [], "max_posting_age_days": 45}
 ```
 
 ## profile.json
