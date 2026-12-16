@@ -43,6 +43,7 @@ Most of a run is spent waiting for web pages, so do independent work at the same
 
 - Where a stage says **parallel**, start all its subagents together, up to 5 at once. Without subagents, do the parts in turn.
 - Each parallel subagent writes only its own file in `RUN/parts/`. You merge the parts into the stage's file, remove duplicates, and validate. Two agents must never write the same file. `postings.py` is safe to run from several agents.
+- Wait for every parallel subagent to return before you merge or end your turn. If one fails or takes far longer than the others, use what it has written and record the shortfall.
 - Send web searches together when they don't depend on each other. Pass many boards or postings to one `postings.py` command, which loads them at the same time.
 - Keep stages 3 and 4 with one recruiter. Ratings are only comparable if the same reader makes them.
 

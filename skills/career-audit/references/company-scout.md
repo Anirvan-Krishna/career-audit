@@ -19,8 +19,10 @@ Find companies that have a live, recent posting which suits this person. A compa
 6. **Look for the recruiter,** briefly. Use only public sources: the posting, the company's site, or a public hiring post. Record the name, title and `source_url` only if the source connects that person with this role, its team, or hiring for that area. Otherwise set `recruiter` to null. In `recruiter_note`, say what you found, or which team to approach. Never guess a name or an email address, and never sign in to a site.
 7. **Record near misses:** relevant companies that failed a gate, and which one. The user may want to watch them.
 
-## If you can't reach the number
+## When to stop
 
-Try other role titles, nearby places and less known companies. If you still fall short, stop and explain in `shortfall`. Six that qualify are better than ten that don't. Never relax a gate.
+Stop as soon as you have the number requested, plus the near misses you met on the way. Otherwise your limit is about 10 web searches plus 3 for each company requested, with at most 2 of them per company spent on the recruiter.
+
+Within that limit, try other role titles, nearby places and less known companies. If you still fall short, stop and explain in `shortfall`. Six that qualify are better than ten that don't. Never relax a gate.
 
 Some company sites only work in a browser, so `fetch` gets no date or description. Look for the same posting on the company's job board. If there isn't one, it's a near miss.
