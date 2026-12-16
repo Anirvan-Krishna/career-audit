@@ -81,3 +81,7 @@ To halt a run at once, press your tool's stop key as well.
 - The scripts contact job boards and company sites, plus GitHub, ORCID or Crossref if you give those details.
 - The skill tells the model never to put your personal details in a web search.
 - Before each step, the skill reads [`status.json`](status.json) from this repository. The owner can use it to switch off every copy, and the skill won't run if it can't read the file. The request doesn't include your name, resume or results.
+
+## License
+
+[MIT](LICENSE)

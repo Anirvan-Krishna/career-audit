@@ -1,6 +1,7 @@
 ---
 name: career-audit
 description: Audits a resume the way a sceptical recruiter would, for any field or career stage. Finds realistic roles, rates each High, Mid or Low against live postings, says what gets the resume selected or binned, suggests evidence-based edits, and lists startups and multinationals with a live, recent, relevant posting. Use when someone wants honest resume feedback, role matching, or a list of companies to apply to.
+license: MIT
 compatibility: Needs Python 3.10+, internet access for scripts, and web search.
 ---
 
