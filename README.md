@@ -27,7 +27,7 @@ For another tool, replace `claude` with `codex` or `cursor`. If `python` isn't f
 
 **2. Make a private folder for your job search**
 
-Put your resume in it (PDF, Word or text). Keep this folder out of any shared or public repository.
+Put your resume in it (PDF, Word or text). Keep this folder out of any shared or public repository. On Windows, avoid Documents and Desktop: ransomware protection may stop Python from saving files there. A folder such as `C:\Users\you\career` works.
 
 **3. Open your tool in that folder and start the skill**
 
@@ -46,6 +46,8 @@ It pauses twice: once for you to correct your profile, and once to choose which 
 **5. Open the report**
 
 It's at `career-audit-runs/<name>-<date>/report.html` in your folder.
+
+One short trial, which ended early because no role was a realistic fit, took 18 minutes and used about $4 of model time at API prices. Runs that go on to search for companies take longer.
 
 **Tip:** ask for 3 startups and 3 multinationals the first time. A full run reads many web pages and uses a lot of your plan's allowance.
 

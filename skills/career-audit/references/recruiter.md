@@ -32,4 +32,4 @@ Read the full posting for each company with `postings.py show`. Judge this posti
 - **rating:** may differ from the role's rating in either direction. A fatal risk means Low.
 - **advice:** `apply`, `apply-with-referral`, `fix-first` or `skip`. Recommend skipping when that's the honest answer.
 
-Run `validate.py` for each file that you write and fix errors before you return.
+Run `validate.py` for each stage file that you write and fix errors before you return. If you were given only some of the companies, write to your own file in `parts/` instead, and whoever merges the parts validates them.

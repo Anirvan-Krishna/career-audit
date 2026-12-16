@@ -192,7 +192,7 @@ def companies_section(c):
         when = f"Published {p['first_published']} ({age_days(p['first_published'])} days ago)"
         o.append(f'<article class=card data-group="{h(x["group"])}" data-rating="{h(f["rating"])}" data-role="{h(x["role_id"])}">'
                  f"<div class=head><h3>{h(x['name'])}</h3><span>{h(group)}, fit {rate(f['rating'])}</span></div>"
-                 f"<p>{link(p['url'], p['title'])}<br><small>{h(p['location'])}. {when}.</small><br>{link(x['careers_url'], 'Careers page')}</p>"
+                 f"<p>{link(p['url'], p['title'])}<br><small>{h(p['location'] or 'Location: see posting')}. {when}.</small><br>{link(x['careers_url'], 'Careers page')}</p>"
                  f"<p><strong>{ADVICE[f['advice']]}.</strong> {h(f['advice_reason'])}</p>")
         o.append("<h4>Why you're a good candidate</h4>" + ul((h(g["text"]) + c.ev(g["claims"]) for g in f["why_good"]), "No strong reason found."))
         o.append("<h4>What can get you rejected</h4>" + ul(
@@ -207,7 +207,7 @@ def companies_section(c):
                  f"Why it counts as {h(group)}: {link(x['group_evidence']['url'], x['group_evidence']['text'])}</small></article>")
         who = f"{md(rec['name'])}, {md(rec.get('title') or 'title not listed')} <{rec['source_url']}>." if rec else "Not found."
         t += [f"## {md(x['name'])} ({group}): {f['rating']}", "",
-              f"- **Posting:** {md(p['title'])}, {md(p['location'])}. {when}. <{p['url']}>",
+              f"- **Posting:** {md(p['title'])}, {md(p['location'] or 'Location: see posting')}. {when}. <{p['url']}>",
               f"- **Careers page:** <{x['careers_url']}>", f"- **Advice:** {ADVICE[f['advice']]}. {md(f['advice_reason'])}",
               f"- **Eligibility:** {md(x['eligibility'])}", f"- **Recruiter:** {who} {md(x['recruiter_note'])}",
               "", "**Why you're a good candidate**", ""]

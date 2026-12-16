@@ -37,6 +37,15 @@ Stages marked **independent** must not be influenced by this conversation. Use t
 
 Using this skill counts as the user's request to use subagents for these stages. Check the returned file yourself with `validate.py`.
 
+## Working in parallel
+
+Most of a run is spent waiting for web pages, so do independent work at the same time.
+
+- Where a stage says **parallel**, start all its subagents together, up to 5 at once. Without subagents, do the parts in turn.
+- Each parallel subagent writes only its own file in `RUN/parts/`. You merge the parts into the stage's file, remove duplicates, and validate. Two agents must never write the same file. `postings.py` is safe to run from several agents.
+- Send web searches together when they don't depend on each other. Pass many boards or postings to one `postings.py` command, which loads them at the same time.
+- Keep stages 3 and 4 with one recruiter. Ratings are only comparable if the same reader makes them.
+
 ## Stages
 
 ### 0. Intake → `intake.json`
@@ -65,9 +74,13 @@ A difference between sources is a question, not proof of dishonesty.
 
 **Pause.** Show a short summary of the profile and the problems. Ask the user to correct mistakes and explain differences. Save their answers as `user_facts` with ids U1, U2 and so on. Facts they add count, with the grade the evidence deserves.
 
-### 2. Roles → `roles.json` (independent)
+### 2. Roles → `roles.json` (independent, parallel)
 
 Role file: [references/role-analyst.md](references/role-analyst.md). Inputs: `profile.json`, `intake.json`.
+
+1. One analyst does part A and writes the shortlist to `parts/shortlist.json`.
+2. One analyst for each role does part B and writes `parts/R1.json`, `parts/R2.json` and so on.
+3. Merge them into `roles.json`.
 
 ### 3 and 4. Recruiter screen and verdict → `screening.json`, `verdict.json` (independent)
 
@@ -85,13 +98,13 @@ Follow [references/edit-rules.md](references/edit-rules.md). Write questions whe
 
 If new facts change whether a requirement is met, repeat the screening.
 
-### 6. Companies → `companies.json` (independent)
+### 6. Companies → `companies.json` (independent, parallel)
 
-Role file: [references/company-scout.md](references/company-scout.md). Inputs: `profile.json`, `roles.json`, `screening.json`, `intake.json`. With subagents, run one for each company group at the same time. Have each return its own list and merge them yourself, so that they don't overwrite each other.
+Role file: [references/company-scout.md](references/company-scout.md). Inputs: `profile.json`, `roles.json`, `screening.json`, `intake.json`. Run one scout for each company group. For more than 5 companies in a group, split it by role or region. Each scout uses its own id prefix.
 
-### 7. Company fit → `fit.json` (independent)
+### 7. Company fit → `fit.json` (independent, parallel)
 
-Role file: [references/recruiter.md](references/recruiter.md), part B. Inputs: `profile.json`, `screening.json`, `edits.json`, `companies.json`, and the saved postings.
+Role file: [references/recruiter.md](references/recruiter.md), part B. Inputs: `profile.json`, `screening.json`, `edits.json`, `companies.json`, and the saved postings. For more than 5 companies, give each recruiter a batch of about 5. When you merge, check that similar companies got consistent ratings.
 
 ### 8. Audit and report → `audit.json`, `report.html` (audit is independent)
 

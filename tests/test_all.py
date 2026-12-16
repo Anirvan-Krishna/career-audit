@@ -207,6 +207,21 @@ class Postings(unittest.TestCase):
         self.assertEqual(postings.json_ld_posting(page)["title"], "Welder")
         self.assertIsNone(postings.json_ld_posting('<script type="application/ld+json">{bad</script>'))
 
+    def test_labelled_dates(self):
+        self.assertEqual(postings.labelled_day("Date posted\n14 December 2026\nClosing date 3 January 2027"), "2026-12-14")
+        self.assertIsNone(postings.labelled_day("Closing date 3 January 2027"))
+        self.assertIsNone(postings.labelled_day("Posted 1 May 2026. Similar jobs: posted 2 May 2026"))
+        self.assertTrue(postings.CLOSED.search("Job not available - Hub"))
+
+    def test_one_failure_does_not_stop_the_rest(self):
+        def work(n):
+            if n == 2:
+                raise postings.NotLive("gone")
+            return n * 10
+        got = dict(postings.each(work, [1, 2, 3]))
+        self.assertEqual((got[1], got[3]), (10, 30))
+        self.assertIsInstance(got[2], postings.NotLive)
+
     def test_private_addresses_refused(self):
         for url in ("http://127.0.0.1/", "http://169.254.169.254/latest", "file:///etc/passwd", "http://[::1]/"):
             with self.assertRaises(ValueError):

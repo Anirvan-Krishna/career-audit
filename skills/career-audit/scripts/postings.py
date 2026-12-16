@@ -2,26 +2,31 @@
 
   postings.py detect CAREERS_URL
       Find which job board a careers page uses.
-  postings.py search BOARD [--query WORDS] [--title REGEX] [--location REGEX] [--max-age DAYS] [--limit N]
+  postings.py search BOARD [BOARD ...] [--query WORDS] [--title REGEX] [--location REGEX] [--max-age DAYS] [--limit N]
       List live postings, newest first. BOARD is one of:
         greenhouse:SLUG  lever:SLUG  lever-eu:SLUG  ashby:SLUG  workable:SLUG  smartrecruiters:SLUG
         workday:HOST/SITE   (e.g. workday:acme.wd5.myworkdayjobs.com/Careers)
         amazon:jobs
       --query is needed for large boards (workday, smartrecruiters, amazon).
-  postings.py fetch REF_OR_URL --run RUN_DIR
-      Save one posting to the run's ledger. Use a REF printed by search, or any posting URL.
+  postings.py fetch REF_OR_URL [REF_OR_URL ...] --run RUN_DIR
+      Save postings to the run's ledger. Use REFs printed by search, or any posting URLs.
   postings.py show REF_OR_URL --run RUN_DIR
       Print a saved posting in full.
   postings.py recheck --run RUN_DIR [REF_OR_URL ...]
       Confirm that saved postings are still live.
+
+search, fetch and recheck work on several targets at once, so pass them together.
 """
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import urllib.error
 import urllib.parse
+import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -273,7 +278,17 @@ def json_ld_posting(page):
 
 
 CLOSED = re.compile(r"no longer (accepting applications|available|open|active)|position (has been|is) (filled|closed)"
-                    r"|job (has )?expired|posting (has )?(closed|expired)", re.I)
+                    r"|job (has )?expired|(job|vacancy|advert|posting)( is)? not available|posting (has )?(closed|expired)", re.I)
+
+
+POSTED = re.compile(r"(?:date posted|posted on|posted|date published|published on|publication date)\s*:?\s*"
+                    r"(\d{4}-\d{2}-\d{2}|\d{1,2} [A-Za-z]{3,9} \d{4}|[A-Za-z]{3,9} \d{1,2}, \d{4})", re.I)
+
+
+def labelled_day(text):
+    """A date the page itself labels as the posting date. None if the page gives several different ones."""
+    days = {iso_day(d) for d in POSTED.findall(text)} - {None}
+    return days.pop() if len(days) == 1 else None
 
 
 def generic_one(url):
@@ -283,8 +298,10 @@ def generic_one(url):
         text = strip_html(page)
         if CLOSED.search(text):
             raise NotLive("the page says the job is closed")
-        title = re.search(r"(?is)<title[^>]*>(.*?)</title>", page)
-        return post(url, url, strip_html(title[1]) if title else "", "", None, text[:30000])
+        title = re.search(r"(?is)<h1\b[^>]*>(.*?)</h1>", page) or re.search(r"(?is)<title[^>]*>(.*?)</title>", page)
+        employer = re.search(r"(?i)employer name\W+(\w[^\n]{1,100})", text)
+        return post(url, url, strip_html(title[1]).replace("\n", " ") if title else "", "", labelled_day(text), text[:30000],
+                    employer[1].strip() if employer else "")
     until = iso_day(j.get("validThrough"))
     if until and until < date.today().isoformat():
         raise NotLive(f"the posting expired on {until}")
@@ -335,7 +352,31 @@ def save(run, p):
     p["checked_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     f = ledger_path(run, p["url"])
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(p, indent=1, ensure_ascii=False), encoding="utf-8")
+    part = f.with_suffix(f".{uuid.uuid4().hex}.tmp")  # agents may save the same posting at the same time
+    part.write_text(json.dumps(p, indent=1, ensure_ascii=False), encoding="utf-8")
+    try:
+        os.replace(part, f)
+    except PermissionError:  # Windows: another process is replacing the same file
+        part.unlink()
+
+
+def each(work, targets):
+    """Run work(target) on several targets at once. Returns [(target, result or exception)] in order."""
+    def safe(t):
+        try:
+            return t, work(t)
+        except (NotLive, OSError, ValueError, KeyError) as e:
+            return t, e
+    with ThreadPoolExecutor(6) as pool:
+        return list(pool.map(safe, targets))
+
+
+def why(e):
+    if isinstance(e, NotLive):
+        return f"NOT LIVE: {e}"
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}. " + ("Wrong name, or the posting is gone." if e.code in (404, 410) else "The site refused or failed.")
+    return f"FAILED: {type(e).__name__}: {e}"
 
 
 def line(p):
@@ -358,31 +399,44 @@ def cmd_detect(a):
 
 
 def cmd_search(a):
-    board, _, slug = a.board.partition(":")
-    if board not in LIST or not slug:
-        raise SystemExit("Unknown board. Run with --help to see the formats.")
-    jobs = LIST[board](slug, a.query)
-    total = len(jobs)
-    if a.title:
-        jobs = [j for j in jobs if re.search(a.title, j["title"], re.I)]
-    if a.location:
-        jobs = [j for j in jobs if re.search(a.location, j["location"], re.I)]
-    matched = len(jobs)
-    jobs = [j for j in jobs if j["first_published"] and age_days(j["first_published"]) <= a.max_age]
-    jobs.sort(key=lambda j: j["first_published"], reverse=True)
-    print(f"{total} read, {matched} match, {len(jobs)} published in the last {a.max_age} days")
-    for j in jobs[:a.limit]:
-        print(line(j))
+    def read(b):
+        board, _, slug = b.partition(":")
+        if board not in LIST or not slug:
+            raise ValueError("unknown board. Run with --help to see the formats")
+        return LIST[board](slug, a.query)
+
+    failed = 0
+    for b, jobs in each(read, a.board):
+        if isinstance(jobs, Exception):
+            print(f"## {b}: {why(jobs)}")
+            failed += 1
+            continue
+        total = len(jobs)
+        jobs = [j for j in jobs if (not a.title or re.search(a.title, j["title"], re.I))
+                and (not a.location or re.search(a.location, j["location"], re.I))]
+        matched = len(jobs)
+        jobs = [j for j in jobs if j["first_published"] and age_days(j["first_published"]) <= a.max_age]
+        jobs.sort(key=lambda j: j["first_published"], reverse=True)
+        print(f"## {b}: {total} read, {matched} match, {len(jobs)} published in the last {a.max_age} days")
+        for j in jobs[:a.limit]:
+            print(line(j))
+    return 1 if failed == len(a.board) else 0
 
 
 def cmd_fetch(a):
-    p = fetch_one(a.target)
-    save(a.run, p)
-    print(f"Saved: {line(p)}\nURL: {p['url']}\nDescription: {len(p['text'])} characters")
-    if not p["first_published"]:
-        print("No verifiable publish date, so this posting can't qualify a company.")
-    if len(p["text"]) < 400:
-        print("Very little description text. The page may need a browser, so don't judge fit from it.")
+    failed = 0
+    for t, p in each(fetch_one, list(dict.fromkeys(a.target))):
+        if isinstance(p, Exception):
+            print(f"NOT SAVED {t}\n  {why(p)}")
+            failed += 1
+            continue
+        save(a.run, p)
+        print(f"SAVED {line(p)}\n  URL: {p['url']}\n  Description: {len(p['text'])} characters")
+        if not p["first_published"]:
+            print("  No verifiable publish date, so this posting can't qualify a company.")
+        if len(p["text"]) < 400:
+            print("  Very little description text. The page may need a browser, so don't judge fit from it.")
+    return 1 if failed else 0
 
 
 def cmd_show(a):
@@ -395,18 +449,17 @@ def cmd_show(a):
 def cmd_recheck(a):
     ledger = load_ledger(a.run)
     chosen = {p["url"]: p for p in ([ledger[t] for t in a.targets if t in ledger] if a.targets else ledger.values())}
-    for url, p in chosen.items():
-        try:
-            new = fetch_one(p["ref"])
+    for url, new in each(lambda u: fetch_one(chosen[u]["ref"]), chosen):
+        p = chosen[url]
+        if not isinstance(new, Exception):
             new["requested_url"] = p.get("requested_url")
             save(a.run, new)
             print(f"LIVE  {line(new)}")
-        except (NotLive, urllib.error.HTTPError) as e:
-            gone = isinstance(e, NotLive) or e.code in (404, 410)
-            if gone:
-                p["closed"] = str(e)
-                ledger_path(a.run, url).write_text(json.dumps(p, indent=1, ensure_ascii=False), encoding="utf-8")
-            print(f"{'CLOSED' if gone else 'UNKNOWN'} {p['title']} ({e})")
+            continue
+        gone = isinstance(new, NotLive) or getattr(new, "code", None) in (404, 410)
+        if gone:
+            save(a.run, {**p, "closed": str(new)})
+        print(f"{'CLOSED' if gone else 'UNKNOWN'} {p['title']} ({new})")
     for t in a.targets:
         if t not in ledger:
             print(f"NOT SAVED {t}")
@@ -417,25 +470,18 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("detect"); s.add_argument("url")
-    s = sub.add_parser("search"); s.add_argument("board"); s.add_argument("--query"); s.add_argument("--title")
+    s = sub.add_parser("search"); s.add_argument("board", nargs="+"); s.add_argument("--query"); s.add_argument("--title")
     s.add_argument("--location"); s.add_argument("--limit", type=int, default=25)
     s.add_argument("--max-age", type=int, default=config()["max_posting_age_days"])
-    for name in ("fetch", "show"):
-        s = sub.add_parser(name); s.add_argument("target"); s.add_argument("--run", required=True)
+    s = sub.add_parser("fetch"); s.add_argument("target", nargs="+"); s.add_argument("--run", required=True)
+    s = sub.add_parser("show"); s.add_argument("target"); s.add_argument("--run", required=True)
     s = sub.add_parser("recheck"); s.add_argument("targets", nargs="*"); s.add_argument("--run", required=True)
     a = ap.parse_args(argv)
     try:
-        globals()["cmd_" + a.cmd](a)
-    except NotLive as e:
-        print(f"NOT LIVE: {e}")
+        return globals()["cmd_" + a.cmd](a) or 0
+    except (NotLive, OSError, ValueError, KeyError) as e:
+        print(why(e))
         return 1
-    except urllib.error.HTTPError as e:
-        print(f"HTTP {e.code} for {e.url}. {'Wrong name or the posting is gone.' if e.code in (404, 410) else 'The site refused or failed.'}")
-        return 1
-    except (OSError, ValueError, KeyError) as e:
-        print(f"FAILED: {type(e).__name__}: {e}")
-        return 1
-    return 0
 
 
 if __name__ == "__main__":
